@@ -117,7 +117,9 @@ call Call {..} = ([decl], hsCall)
       ANewObject names -> "({" <> T.intercalate ", " [ T.pack (show (T.unpack n)) <> ": " <> p | (n, p) <- zip names argParams ] <> "})"
     lambdaParams = T.intercalate ", " (params <> [ "$c" | isPromise ])
     bodyJs
-      | isPromise = "return " <> expr <> ".then(function(s) { $c(null, s);}, function(e) { $c(e, null);});"
+      -- jsbits/promise.js: also takes a value that is not a promise, from a
+      -- browser that does not return one yet
+      | isPromise = "h$dom$awaitPromise(" <> expr <> ", $c);"
       | otherwise = case cAccess of
           ASet _ -> expr <> ";"
           _ -> "return " <> expr <> ";"
